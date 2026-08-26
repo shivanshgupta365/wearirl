@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" role="img" aria-label="Clear glasses">
+  <g fill="#d7e7ff" fill-opacity=".48" stroke="#d7e7ff" stroke-width="10">
+    <path d="M42 68h200c8 0 15 7 15 15v33c0 48-39 87-87 87h-41c-48 0-87-39-87-87V83c0-8 7-15 15-15Z"/>
+    <path d="M398 68h200c8 0 15 7 15 15v33c0 48-39 87-87 87h-41c-48 0-87-39-87-87V83c0-8 7-15 15-15Z"/>
+    <path d="M257 97c23-19 103-19 126 0M40 88 8 70M600 88l32-18" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>

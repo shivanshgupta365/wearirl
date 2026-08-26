@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "WearIRL — Try this item",
+  "version": "0.1.0",
+  "description": "Explicitly select a fashion product and send it to your WearIRL motion mirror.",
+  "permissions": ["activeTab", "scripting", "sidePanel", "storage"],
+  "host_permissions": ["http://localhost:3000/*", "https://wearirl.app/*", "https://wearirl.vercel.app/*"],
+  "background": { "service_worker": "service-worker.js", "type": "module" },
+  "action": { "default_title": "Open WearIRL" },
+  "side_panel": { "default_path": "sidepanel.html" }
+}

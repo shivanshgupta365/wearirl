@@ -1,0 +1,285 @@
+// WearIRL data model — consumer mirror, product ingestion, intent analytics.
+// Runtime uses the pooled URL; migrations use the direct URL.
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum ProductSource {
+  DEMO
+  GOOGLE
+  PINTEREST
+  MERCHANT
+  OTHER
+}
+
+enum ImportStatus {
+  READY
+  ANALYZING
+  NEEDS_BETTER_IMAGE
+  UNSUPPORTED_CATEGORY
+  NORMALIZATION_UNAVAILABLE
+}
+
+enum BrandStatus {
+  ACTIVE
+  PENDING
+  IGNORED
+}
+
+enum BrandCandidateStatus {
+  PENDING
+  MERGED
+  IGNORED
+}
+
+enum IntentAction {
+  MENTION
+  SEARCH
+  IMPORT
+  STACK
+  TRY_ON
+  SAVE
+  SHARE
+  SHOP_CLICK
+}
+
+enum IntentChannel {
+  MANUAL
+  VOICE
+  GESTURE
+  EXTENSION
+}
+
+enum IntentLanguage {
+  EN_IN
+  HI_IN
+  KN_IN
+}
+
+model Asset {
+  sha256        String   @id
+  sourceUrl     String?
+  normalizedUrl String?
+  contentType   String?
+  width         Int?
+  height        Int?
+  hasAlpha      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  analysis ItemAnalysisRow?
+  products Product[]
+
+  @@map("assets")
+}
+
+/// One analysis per image serves every merchant and session. The cache is
+/// deliberately global and keyed by content hash, never by tenant.
+model ItemAnalysisRow {
+  assetSha256  String   @id
+  asset        Asset    @relation(fields: [assetSha256], references: [sha256], onDelete: Cascade)
+  analysis     Json
+  model        String
+  inputTokens  Int
+  outputTokens Int
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("item_analysis")
+}
+
+model AiSpend {
+  day       DateTime @id @db.Date
+  usdMicros BigInt   @default(0)
+  calls     Int      @default(0)
+
+  @@map("ai_spend")
+}
+
+model Merchant {
+  id         String    @id @default(uuid())
+  name       String
+  accent     String?
+  logoUrl    String?
+  apiKeyHash String?   @unique
+  createdAt  DateTime  @default(now())
+  products   Product[]
+  events     Event[]
+
+  @@map("merchants")
+}
+
+model Brand {
+  id        String      @id @default(cuid())
+  slug      String      @unique
+  name      String
+  status    BrandStatus @default(PENDING)
+  domains   String[]
+  logoUrl   String?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  aliases            BrandAlias[]
+  products           Product[]
+  intentEvents       IntentEvent[]
+  dailyAggregates    IntentDailyAggregate[]
+  resolvedCandidates BrandCandidate[]
+
+  @@index([status, name])
+  @@map("brands")
+}
+
+model BrandAlias {
+  id         String   @id @default(cuid())
+  brand      Brand    @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  brandId    String
+  value      String
+  normalized String   @unique
+  createdAt  DateTime @default(now())
+
+  @@index([brandId])
+  @@map("brand_aliases")
+}
+
+model BrandCandidate {
+  id              String               @id @default(cuid())
+  displayName     String
+  normalizedName  String               @unique
+  sourceDomain    String?
+  confidence      Float
+  occurrences     Int                  @default(1)
+  status          BrandCandidateStatus @default(PENDING)
+  resolvedBrand   Brand?               @relation(fields: [resolvedBrandId], references: [id])
+  resolvedBrandId String?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@index([status, occurrences])
+  @@map("brand_candidates")
+}
+
+model Product {
+  id            String        @id @default(uuid())
+  merchant      Merchant?     @relation(fields: [merchantId], references: [id])
+  merchantId    String?
+  brand         Brand?        @relation(fields: [brandId], references: [id])
+  brandId       String?
+  sku           String?
+  title         String
+  category      String?
+  priceCents    Int?
+  currency      String        @default("INR")
+  productUrl    String
+  source        ProductSource @default(OTHER)
+  sourceDomain  String?
+  sourcePageUrl String?
+  metadata      Json?
+  importStatus  ImportStatus  @default(ANALYZING)
+  asset         Asset?        @relation(fields: [assetSha256], references: [sha256])
+  assetSha256   String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  lookItems    LookItem[]
+  intentEvents IntentEvent[]
+
+  @@unique([merchantId, sku])
+  @@index([assetSha256])
+  @@index([brandId, createdAt])
+  @@index([sourceDomain])
+  @@map("products")
+}
+
+model Look {
+  /// nanoid, not uuid — this lands in a shared URL.
+  id         String     @id
+  sessionId  String
+  userId     String?
+  state      Json
+  captureUrl String?
+  isPublic   Boolean    @default(false)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  items      LookItem[]
+
+  @@index([isPublic, createdAt])
+  @@map("looks")
+}
+
+model LookItem {
+  id          String   @id @default(uuid())
+  look        Look     @relation(fields: [lookId], references: [id], onDelete: Cascade)
+  lookId      String
+  slot        String
+  product     Product? @relation(fields: [productId], references: [id])
+  productId   String?
+  assetSha256 String?
+
+  @@index([lookId])
+  @@map("look_items")
+}
+
+model IntentEvent {
+  id             BigInt         @id @default(autoincrement())
+  dedupeKey      String         @unique
+  sessionHash    String
+  brand          Brand          @relation(fields: [brandId], references: [id])
+  brandId        String
+  product        Product?       @relation(fields: [productId], references: [id])
+  productId      String?
+  action         IntentAction
+  channel        IntentChannel
+  language       IntentLanguage
+  category       String?
+  sourceDomain   String?
+  confidence     Float
+  score          Int
+  scoringVersion Int            @default(1)
+  occurredAt     DateTime       @default(now())
+
+  @@index([occurredAt])
+  @@index([brandId, occurredAt])
+  @@index([action, occurredAt])
+  @@index([sessionHash, occurredAt])
+  @@map("intent_events")
+}
+
+model IntentDailyAggregate {
+  day              DateTime       @db.Date
+  brand            Brand          @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  brandId          String
+  action           IntentAction
+  channel          IntentChannel
+  language         IntentLanguage
+  events           Int            @default(0)
+  qualifiedScore   Int            @default(0)
+  distinctSessions Int            @default(0)
+  updatedAt        DateTime       @updatedAt
+
+  @@id([day, brandId, action, channel, language])
+  @@index([brandId, day])
+  @@map("intent_daily_aggregates")
+}
+
+/// Generic product/funnel telemetry. Brand-intent data uses IntentEvent so
+/// analytics never has to depend on unindexed JSON fields.
+model Event {
+  id         BigInt    @id @default(autoincrement())
+  sessionId  String
+  merchant   Merchant? @relation(fields: [merchantId], references: [id])
+  merchantId String?
+  name       String
+  props      Json?
+  ts         DateTime  @default(now())
+
+  @@index([name, ts])
+  @@index([sessionId])
+  @@map("events")
+}

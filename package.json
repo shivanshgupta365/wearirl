@@ -1,0 +1,58 @@
+{
+  "name": "wearirl",
+  "version": "0.1.0",
+  "private": false,
+  "scripts": {
+    "dev": "next dev",
+    "prebuild": "prisma generate && next typegen",
+    "build": "next build",
+    "build:extension": "vite build --config extension/vite.config.ts",
+    "start": "next start",
+    "lint": "eslint",
+    "pretypecheck": "prisma generate && next typegen",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run test && npm run typecheck && npm run lint && npm run build && npm run build:extension",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:studio": "prisma studio"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.66.0",
+    "@decartai/sdk": "^0.1.18",
+    "@fal-ai/client": "^1.10.1",
+    "@mediapipe/tasks-vision": "^0.10.22",
+    "@prisma/client": "^6.19.3",
+    "@upstash/redis": "^1.38.2",
+    "@vercel/blob": "^2.7.0",
+    "motion": "^13.0.0",
+    "nanoid": "^5.1.16",
+    "next": "16.3.0",
+    "next-auth": "^4.24.15",
+    "openai": "^7.4.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "server-only": "^0.0.1",
+    "sharp": "^0.35.3",
+    "zod": "^3.25.76",
+    "zustand": "^5.0.14"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/chrome": "^0.1.36",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.3.0",
+    "prisma": "^6.19.3",
+    "tailwindcss": "^4",
+    "typescript": "^5",
+    "vite": "^7.1.7",
+    "vitest": "^3.2.7"
+  }
+}

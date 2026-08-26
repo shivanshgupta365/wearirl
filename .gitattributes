@@ -1,0 +1,2 @@
+# MediaPipe publishes these generated runtime bundles with intentional formatting.
+public/mediapipe/wasm/*.js -whitespace

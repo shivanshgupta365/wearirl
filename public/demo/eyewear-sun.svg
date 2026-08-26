@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" role="img" aria-label="Black sunglasses">
+  <g fill="#111110" stroke="#f7f5f2" stroke-width="10" stroke-linejoin="round">
+    <path d="M48 68h194c8 0 15 7 15 15v39c0 48-39 87-87 87h-34c-48 0-87-39-87-87V83c0-8 7-15 15-15Z"/>
+    <path d="M398 68h194c8 0 15 7 15 15v39c0 48-39 87-87 87h-34c-48 0-87-39-87-87V83c0-8 7-15 15-15Z"/>
+    <path d="M257 97c23-19 103-19 126 0" fill="none"/>
+    <path d="M50 87 12 69M590 87l38-18" fill="none"/>
+  </g>
+</svg>
